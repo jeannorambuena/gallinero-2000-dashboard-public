@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard público temporal · Gallinero 2000</title>
+  <style>
+    :root{--bg:#f6f7f8;--card:#fff;--text:#1f2933;--muted:#607080;--line:#d9e1e8;--ok:#0f766e;--warn:#b45309;--bad:#b91c1c;--blue:#1d4ed8}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    header{background:#111827;color:#fff;padding:28px 22px} header h1{margin:0 0 8px;font-size:28px} header p{margin:0;color:#d1d5db;line-height:1.45}
+    main{max-width:1180px;margin:0 auto;padding:22px} .notice{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;padding:14px 16px;border-radius:12px;margin-bottom:18px;line-height:1.45}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+    .metric .label{font-size:13px;color:var(--muted);margin-bottom:8px}.metric .value{font-size:24px;font-weight:700}.metric .sub{font-size:12px;color:var(--muted);margin-top:8px}
+    h2{font-size:20px;margin:0 0 12px}.section{margin:18px 0}.two{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    table{width:100%;border-collapse:collapse;font-size:13px} th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top} th{background:#f1f5f9;font-weight:700} tr:last-child td{border-bottom:none}
+    .tag{display:inline-block;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:700}.ok{background:#dcfce7;color:#166534}.warn{background:#fef3c7;color:#92400e}.bad{background:#fee2e2;color:#991b1b}.neutral{background:#e5e7eb;color:#374151}
+    .bars{display:flex;align-items:end;gap:7px;height:180px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 8px 0;margin-top:10px}.bar{flex:1;background:#cbd5e1;min-height:2px;border-radius:5px 5px 0 0;position:relative}.bar span{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap}.bar .v{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)}
+    .footer{font-size:12px;color:var(--muted);padding:20px 0 34px;line-height:1.45}.actions{display:flex;gap:10px;flex-wrap:wrap}.btn{background:#111827;color:white;text-decoration:none;border-radius:10px;padding:10px 12px;font-size:14px}.btn.secondary{background:#334155}
+    @media(max-width:900px){.grid,.two,.three{grid-template-columns:1fr} header h1{font-size:23px}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Gallinero 2000 · Dashboard financiero público temporal</h1>
+  <p>Resumen depurado para revisión externa. No contiene RUT, teléfonos, cuentas bancarias, direcciones exactas ni documentos sensibles.</p>
+</header>
+<main>
+  <div class="notice"><strong>Uso temporal:</strong> pensado para compartir con asesor externo por pocos días. Fecha sugerida de retiro: <strong id="expiryLabel">por definir</strong>. Los datos incompletos aparecen como “pendiente”.</div>
+
+  <section class="grid">
+    <div class="card metric"><div class="label">Estado comercial actual</div><div class="value" id="ventasInformales">—</div><div class="sub">Venta actual declarada</div></div>
+    <div class="card metric"><div class="label">Meta aspiracional</div><div class="value" id="metaBandejas">—</div><div class="sub">No es demanda comprometida</div></div>
+    <div class="card metric"><div class="label">Ingreso mensual actual</div><div class="value" id="ingresoActual">—</div><div class="sub">Requiere dato real</div></div>
+    <div class="card metric"><div class="label">Costo mensual actual</div><div class="value" id="costoActual">—</div><div class="sub">Requiere dato real</div></div>
+  </section>
+
+  <section class="two section">
+    <div class="card">
+      <h2>Ingresos mensuales</h2>
+      <div id="chartIngresos" class="bars"></div>
+    </div>
+    <div class="card">
+      <h2>Lectura rápida</h2>
+      <p id="lecturaRapida">Cargando…</p>
+      <div class="actions">
+        <a class="btn" href="data/indicadores_financieros_resumen.csv">Descargar indicadores</a>
+        <a class="btn secondary" href="data/costos_mensuales.csv">Descargar costos</a>
+        <a class="btn secondary" href="data/ingresos_mensuales.csv">Descargar ingresos</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="three section">
+    <div class="card"><h2>Indicadores</h2><div id="tablaIndicadores"></div></div>
+    <div class="card"><h2>Escenarios</h2><div id="tablaEscenarios"></div></div>
+    <div class="card"><h2>Datos pendientes críticos</h2><div id="pendientes"></div></div>
+  </section>
+
+  <section class="section card">
+    <h2>Producción, ingresos y costos</h2>
+    <div id="tablaResumenMensual"></div>
+  </section>
+
+  <section class="section card">
+    <h2>Advertencias para el asesor</h2>
+    <ul>
+      <li>La meta de 100 bandejas/semana es aspiracional, no venta comprometida.</li>
+      <li>La venta actual se declara informal y sin emisión de boleta/factura.</li>
+      <li>La estacionalidad declarada afecta producción/venta: meses buenos octubre-abril; meses malos mayo-septiembre.</li>
+      <li>Los campos pendientes deben completarse con datos reales antes de tomar decisiones financieras.</li>
+    </ul>
+  </section>
+
+  <div class="footer">Dashboard estático preparado para GitHub Pages, Netlify o Vercel. Para retirar la publicación, desactivar GitHub Pages o cambiar el repositorio a privado/eliminarlo.</div>
+</main>
+<script>
+const EXPIRY_DATE = '2026-07-09';
+document.getElementById('expiryLabel').textContent = EXPIRY_DATE;
+function parseCSV(text){
+  const lines=text.trim().split(/\r?\n/); const headers=lines.shift().split(',');
+  return lines.map(line=>{let out={}, cur='', arr=[], q=false; for(let i=0;i<line.length;i++){const c=line[i]; if(c==='"'){q=!q}else if(c===','&&!q){arr.push(cur);cur=''}else cur+=c} arr.push(cur); headers.forEach((h,i)=>out[h]=arr[i]??''); return out});
+}
+function clp(v){const n=Number(v); return Number.isFinite(n)&&n>0?'$'+n.toLocaleString('es-CL'):'Pendiente'}
+function cell(v){return v && String(v).trim()?v:'<span class="tag warn">pendiente</span>'}
+function statusTag(s){s=(s||'').toLowerCase(); if(s.includes('confirmado')) return '<span class="tag ok">confirmado</span>'; if(s.includes('pendiente')) return '<span class="tag warn">pendiente</span>'; if(s.includes('aspiracional')) return '<span class="tag neutral">aspiracional</span>'; return '<span class="tag neutral">'+(s||'—')+'</span>'}
+function table(rows, headers){return '<table><thead><tr>'+headers.map(h=>'<th>'+h[1]+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+headers.map(h=>'<td>'+cell(r[h[0]])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+async function load(){
+ const [ind, ing, cos, prod, esc] = await Promise.all(['indicadores_financieros_resumen','ingresos_mensuales','costos_mensuales','produccion_huevos','escenarios'].map(n=>fetch('data/'+n+'.csv').then(r=>r.text()).then(parseCSV)));
+ const getInd=k=>ind.find(r=>r.indicador===k)||{};
+ document.getElementById('ventasInformales').textContent = getInd('ventas_actuales_informales').valor==='si'?'Informal':'—';
+ document.getElementById('metaBandejas').textContent = (getInd('meta_bandejas_semana').valor||'—')+' / semana';
+ document.getElementById('ingresoActual').textContent = clp(getInd('ingreso_mensual_actual').valor);
+ document.getElementById('costoActual').textContent = clp(getInd('costo_total_mensual').valor);
+ document.getElementById('tablaIndicadores').innerHTML = '<table><thead><tr><th>Indicador</th><th>Valor</th><th>Estado</th></tr></thead><tbody>'+ind.map(r=>'<tr><td>'+r.indicador+'</td><td>'+cell(r.valor)+' '+(r.unidad||'')+'</td><td>'+statusTag(r.estado)+'</td></tr>').join('')+'</tbody></table>';
+ document.getElementById('tablaEscenarios').innerHTML = table(esc,[['escenario','Escenario'],['bandejas_semana','Bandejas/sem'],['ingreso_mensual_estimado_clp','Ingreso mensual'],['estado','Estado']]);
+ const pendientes = ind.filter(r=>(r.estado||'').includes('pendiente')).map(r=>'<li><strong>'+r.indicador+':</strong> '+r.comentario+'</li>').join('');
+ document.getElementById('pendientes').innerHTML = '<ul>'+pendientes+'</ul>';
+ const resumen = ing.map((r,i)=>({...r,total_costos_clp:cos[i]?.total_costos_clp||'',gallinas_ponedoras:prod[i]?.gallinas_ponedoras||'',bandejas_estimadas:prod[i]?.bandejas_estimadas||''}));
+ document.getElementById('tablaResumenMensual').innerHTML = table(resumen,[['mes','Mes'],['gallinas_ponedoras','Gallinas'],['bandejas_estimadas','Bandejas estimadas'],['bandejas_vendidas','Bandejas vendidas'],['ingreso_total_clp','Ingresos CLP'],['total_costos_clp','Costos CLP']]);
+ const vals=ing.map(r=>Number(r.ingreso_total_clp)||0); const max=Math.max(...vals,1);
+ document.getElementById('chartIngresos').innerHTML = ing.map((r,i)=>'<div class="bar" style="height:'+Math.max(2,vals[i]/max*150)+'px"><div class="v">'+(vals[i]?clp(vals[i]):'—')+'</div><span>'+r.mes.slice(5)+'</span></div>').join('');
+ const pendCount = ind.filter(r=>(r.estado||'').includes('pendiente')).length;
+ document.getElementById('lecturaRapida').innerHTML = 'El panel está listo para mostrar datos financieros reales resumidos, pero aún mantiene <strong>'+pendCount+'</strong> indicadores pendientes. Sirve para conversación inicial con asesor, levantamiento de datos y revisión de brechas. No debe usarse como informe financiero final hasta completar ingresos, costos, precio promedio y punto de equilibrio.';
+}
+load().catch(e=>{document.getElementById('lecturaRapida').textContent='Error cargando datos: '+e.message});
+</script>
+</body>
+</html>
